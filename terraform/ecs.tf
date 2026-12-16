@@ -97,4 +97,10 @@ resource "aws_ecs_service" "app" {
   }
 
   depends_on = [aws_lb_listener.http]
+
+  # нові версії task definition створює GitHub Actions,
+  # тому Terraform не повинен відкочувати їх назад
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 }
