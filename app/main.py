@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Posts API", lifespan=lifespan)
+app = FastAPI(title="Posts API", version="2.0.0", lifespan=lifespan)
 
 
 @app.get("/health")

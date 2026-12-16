@@ -4,7 +4,9 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
-# хто може взяти роль: тільки workflow з гілки main мого репозиторію
+# хто може взяти роль: тільки workflow з мого репозиторію.
+# Для репозиторіїв, створених після 15.07.2026, GitHub кладе в sub
+# незмінні числові ID власника і репозиторію (immutable subject claim)
 data "aws_iam_policy_document" "github_assume" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -23,7 +25,8 @@ data "aws_iam_policy_document" "github_assume" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:orestpetrenko/cloud-labs:*"]
+      # orestpetrenko = 151880072, cloud-labs = 1499553941
+      values = ["repo:orestpetrenko@151880072/cloud-labs@1499553941:ref:refs/heads/main"]
     }
   }
 }
