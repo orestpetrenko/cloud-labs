@@ -1,5 +1,11 @@
 resource "aws_ecs_cluster" "main" {
   name = "${var.project}-cluster"
+
+  # Container Insights - метрики RunningTaskCount / DesiredTaskCount для дашборду
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
 }
 
 resource "aws_cloudwatch_log_group" "app" {
@@ -38,8 +44,8 @@ resource "aws_ecs_task_definition" "app" {
   family                   = var.project
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = "256"
-  memory                   = "512"
+  cpu                      = "512"
+  memory                   = "1024"
   execution_role_arn       = aws_iam_role.task_execution.arn
 
   runtime_platform {
@@ -100,7 +106,7 @@ resource "aws_ecs_service" "app" {
 
   # нові версії task definition створює GitHub Actions,
   # тому Terraform не повинен відкочувати їх назад
-  lifecycle {
-    ignore_changes = [task_definition]
+   lifecycle {
+    ignore_changes = [task_definition, desired_count]
   }
 }

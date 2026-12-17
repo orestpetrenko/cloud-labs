@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -5,8 +6,10 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import models, schemas
+from . import cache, models, schemas
 from .db import Base, engine, get_db
+
+log = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
@@ -64,8 +67,23 @@ def create_post(data: schemas.PostCreate, db: Session = Depends(get_db)):
 
 @app.get("/posts", response_model=list[schemas.PostOut])
 def list_posts(limit: int = 20, db: Session = Depends(get_db)):
+    key = f"posts:{limit}"
+
+    # 1. дивимось у кеш
+    cached = cache.get(key)
+    if cached is not None:
+        log.info("cache=hit key=%s", key)
+        return cached
+
+    # 2. немає або термін сплив - читаємо з бази
     stmt = select(models.Post).order_by(models.Post.id.desc()).limit(limit)
-    return db.scalars(stmt).all()
+    posts = db.scalars(stmt).all()
+    result = [schemas.PostOut.model_validate(p).model_dump(mode="json") for p in posts]
+
+    # 3. кладемо в кеш і повертаємо
+    cache.set(key, result)
+    log.info("cache=%s key=%s", "miss" if cache.enabled() else "off", key)
+    return result
 
 
 @app.get("/posts/{post_id}", response_model=schemas.PostOut)
