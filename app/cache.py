@@ -2,7 +2,7 @@ import threading
 import time
 
 # термін дії запису в кеші, секунд; 0 = кеш вимкнено
-CACHE_TTL_SECONDS = 0
+CACHE_TTL_SECONDS = 30
 
 _store = {}
 _lock = threading.Lock()
